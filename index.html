@@ -122,7 +122,7 @@ header{position:sticky;top:0;z-index:100;background:rgba(10,10,15,.96);backdrop-
 #game-list.grid-view .game-card{flex-direction:column;align-items:stretch;padding:0;gap:0}
 #game-list.grid-view .game-card::before{width:100%;height:3px;top:auto;bottom:0;left:0;border-radius:0 0 3px 3px}
 .grid-cover{width:100%;aspect-ratio:3/4;object-fit:cover;background:var(--surface);display:block}
-.grid-cover-placeholder{width:100%;aspect-ratio:3/4;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--border)}
+.grid-cover-placeholder{width:100%;aspect-ratio:3/4;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:13px;letter-spacing:.5px;color:var(--muted)}
 .grid-info{padding:7px 9px 10px}
 #game-list.grid-view .platform-badge{font-size:10px;padding:2px 6px;margin-bottom:4px;display:inline-block}
 #game-list.grid-view .game-title{font-size:13px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -138,9 +138,9 @@ header{position:sticky;top:0;z-index:100;background:rgba(10,10,15,.96);backdrop-
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* ── MODALS ── */
-.modal-bg{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);align-items:flex-end;justify-content:center}
+.modal-bg{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))}
 .modal-bg.open{display:flex}
-.modal-sheet{background:var(--surface);border:1px solid var(--border);border-radius:20px 20px 0 0;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));animation:slideUp .25s ease}
+.modal-sheet{background:var(--surface);border:1px solid var(--border);border-radius:18px;width:100%;max-width:480px;max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow-y:auto;padding-bottom:20px;animation:slideUp .25s ease}
 @keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
 .modal-handle{display:flex;justify-content:center;padding:12px 0 4px}
 .modal-handle div{width:36px;height:4px;background:var(--border);border-radius:2px}
@@ -269,11 +269,21 @@ header{position:sticky;top:0;z-index:100;background:rgba(10,10,15,.96);backdrop-
 /* ── ANIMATIONS ── */
 .modal-bg.open{animation:bgFade .2s ease}
 @keyframes bgFade{from{opacity:0}to{opacity:1}}
-.modal-sheet{animation:sheetUp .28s cubic-bezier(.22,.9,.3,1)!important}
-@keyframes sheetUp{from{transform:translateY(32px);opacity:0}to{transform:translateY(0);opacity:1}}
-#game-list.view-anim .game-card{animation:cardIn .32s ease backwards}
-@keyframes cardIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.modal-bg.open,.modal-sheet,#game-list.view-anim .game-card{animation:none!important}}
+.modal-sheet{animation:sheetUp .26s cubic-bezier(.22,.9,.3,1)!important}
+@keyframes sheetUp{from{transform:translateY(14px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.modal-bg.open,.modal-sheet{animation:none!important}}
+/* ── MODAL LAYOUT ── */
+.modal-handle{display:none}
+.modal-header{padding-top:18px}
+.modal-sheet::-webkit-scrollbar{width:5px}
+.modal-sheet::-webkit-scrollbar-track{background:transparent;margin:20px 0}
+.modal-sheet::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
+.modal-sheet::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.25)}
+@supports (-moz-appearance:none){.modal-sheet{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.14) transparent}}
+/* ── STATUS LINES ── */
+.sync-bar{font-size:13px}
+.stats-bar{font-size:15px;flex-wrap:nowrap;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.stats-bar::-webkit-scrollbar{display:none}
 </style>
 </head>
 <body>
@@ -320,7 +330,7 @@ header{position:sticky;top:0;z-index:100;background:rgba(10,10,15,.96);backdrop-
     <div class="header-actions">
       <button class="icon-btn" id="btn-view-list" title="Vista lista">&#9776;</button>
       <button class="icon-btn" id="btn-view-grid" title="Vista grid">&#9638;</button>
-      <button class="icon-btn desktop-only" id="btn-import" title="Importar CSV">&#128229;</button>
+      <button class="icon-btn desktop-only" id="btn-import" title="Importar CSV"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
       <button class="icon-btn accent" id="btn-add" title="Añadir juego">+</button>
     </div>
   </div>
@@ -339,7 +349,7 @@ header{position:sticky;top:0;z-index:100;background:rgba(10,10,15,.96);backdrop-
       <option value="SI">Finalizados</option>
       <option value="NO">Pendientes</option>
       <option value="NP">No procede</option>
-      <option value="WL">&#11088; Quiero comprarlo</option>
+      <option value="WL">Quiero comprarlo</option>
     </select>
     <select class="filter-select" id="filter-sort">
       <option value="az">A - Z</option>
@@ -364,7 +374,7 @@ header{position:sticky;top:0;z-index:100;background:rgba(10,10,15,.96);backdrop-
     <div class="modal-footer">
       <button class="btn-secondary" id="btn-close-detail">Cerrar</button>
       <button class="btn-edit" id="btn-open-edit">Editar</button>
-      <button class="btn-danger" id="btn-delete">&#128465;</button>
+      <button class="btn-danger" id="btn-delete" title="Eliminar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
     </div>
   </div>
 </div>
@@ -374,7 +384,7 @@ header{position:sticky;top:0;z-index:100;background:rgba(10,10,15,.96);backdrop-
     <div class="modal-handle"><div></div></div>
     <div class="form-header"><h2 id="form-title">Anadir juego</h2></div>
     <div class="form-body">
-      <button class="scan-btn" id="btn-scan-open" type="button">&#128247; Escanear codigo de barras</button>
+      <button class="scan-btn" id="btn-scan-open" type="button">Escanear codigo de barras</button>
       <div class="scan-result-box" id="scan-result-box"><div class="sr-title" id="sr-title"></div><div class="sr-sub" id="sr-sub"></div></div>
       <div class="form-group"><label>Titulo *</label><input class="form-input" id="f-nombre" type="text" placeholder="Nombre del juego"></div>
       <div class="form-row">
@@ -394,7 +404,7 @@ header{position:sticky;top:0;z-index:100;background:rgba(10,10,15,.96);backdrop-
             <option value="SI">Finalizado</option>
             <option value="NO">Pendiente</option>
             <option value="NP">No procede</option>
-            <option value="WL">&#11088; Quiero comprarlo</option>
+            <option value="WL">Quiero comprarlo</option>
           </select>
         </div>
       </div>
@@ -547,7 +557,7 @@ header{position:sticky;top:0;z-index:100;background:rgba(10,10,15,.96);backdrop-
   <div class="modal-sheet">
     <div class="modal-handle"><div></div></div>
     <div class="scanner-body">
-      <h2>&#128247; Escanear codigo de barras</h2>
+      <h2>Escanear codigo de barras</h2>
       <video id="scanner-video" autoplay playsinline muted></video>
       <div class="scanner-status" id="scanner-status">Apunta la camara al codigo de barras</div>
       <div class="scanner-manual">
@@ -563,7 +573,7 @@ header{position:sticky;top:0;z-index:100;background:rgba(10,10,15,.96);backdrop-
   <div class="modal-sheet">
     <div class="modal-handle"><div></div></div>
     <div class="import-body">
-      <h2>&#128229; Importar / Actualizar CSV</h2>
+      <h2>Importar / Actualizar CSV</h2>
       <div class="import-info">
         <strong>Como funciona:</strong> Si titulo + plataforma coinciden, los datos se <strong>actualizan</strong>. Si no existe, se <strong>anade</strong>.<br><br>
         <strong>Columnas reconocidas:</strong>
@@ -621,7 +631,6 @@ const ALL_PLATFORMS = ['TODOS','PS2','PS3','PS4','PS5','XBOX 360','XBOX ONE','XB
 let games=[], activePlatform='TODOS', currentUid=null, editingUid=null;
 let pendingImport=[], currentCoverB64=null, viewMode='list', codeReader=null;
 let activeGenres=new Set(), genreMode='OR';
-function animateView(){const c=document.getElementById('game-list');c.classList.remove('view-anim');void c.offsetWidth;c.classList.add('view-anim');setTimeout(()=>c.classList.remove('view-anim'),450);}
 let selectedParents=new Set(), selectedSubs=new Map(); // subs: parent->Set
 
 // ── PIN AUTH ───────────────────────────────────────────────────────────────
@@ -683,7 +692,7 @@ async function sbFetch(path,opts={}){
   if(!res.ok)throw new Error(await res.text());
   const t=await res.text();return t?JSON.parse(t):null;
 }
-function setSyncStatus(s,l){document.getElementById('sync-dot').className='sync-dot '+s;document.getElementById('sync-label').textContent=l;}
+function setSyncStatus(s,l){document.getElementById('sync-dot').className='sync-dot '+s;document.getElementById('sync-label').textContent=(s==='ok'&&(!l||/juegos/.test(l)))?'Sincronizado':l;}
 
 async function loadFromCloud(){
   setSyncStatus('syncing','Cargando...');
@@ -806,10 +815,10 @@ document.getElementById('btn-barcode-manual').addEventListener('click',async()=>
 function pfClass(p){if(!p)return'pf-DEFAULT';const u=p.toUpperCase();if(u==='PS2')return'pf-PS2';if(u==='PS3')return'pf-PS3';if(u==='PS4')return'pf-PS4';if(u==='PS5')return'pf-PS5';if(u.includes('360'))return'pf-XBOX360';if(u.includes('XBOX ONE'))return'pf-XBOXONE';if(u.includes('SERIES'))return'pf-XBOXS';if(u.includes('SWITCH'))return'pf-SWITCH';if(u.includes('PC'))return'pf-PC';return'pf-DEFAULT';}
 function scoreEl(s){if(!s)return'<span class="score-pill score-none">-</span>';const n=parseFloat(s),cls=n>=85?'score-high':n>=70?'score-mid':'score-low';return'<span class="score-pill '+cls+'">'+Math.round(n)+'</span>';}
 function stateEl(f){
-  if(f==='SI')return'<span class="info-val fin-si">&#9989; Finalizado</span>';
-  if(f==='NO')return'<span class="info-val fin-no">&#9203; Pendiente</span>';
-  if(f==='NP')return'<span class="info-val fin-np">&#8212; No procede</span>';
-  if(f==='WL')return'<span class="info-val fin-wl">&#11088; Quiero comprarlo</span>';
+  if(f==='SI')return'<span class="info-val fin-si">Finalizado</span>';
+  if(f==='NO')return'<span class="info-val fin-no">Pendiente</span>';
+  if(f==='NP')return'<span class="info-val fin-np">No procede</span>';
+  if(f==='WL')return'<span class="info-val fin-wl">Quiero comprarlo</span>';
   return'<span class="info-val" style="color:var(--muted)">Sin marcar</span>';
 }
 function stateClass(f){if(f==='SI')return'fin';if(f==='NO')return'pend';if(f==='NP')return'np';if(f==='WL')return'wl';return'none';}
@@ -928,14 +937,14 @@ function render(){
     '<span class="badge-fin">Fin: '+fin+'</span> <div class="dot"></div>'+
     '<span class="badge-pend">Pend: '+pend+'</span> <div class="dot"></div>'+
     '<span class="badge-np">NP: '+np+'</span> <div class="dot"></div>'+
-    '<span class="badge-wl">&#11088; '+wl+'</span>';
+    '<span class="badge-wl">Deseados: '+wl+'</span>';
   const c=document.getElementById('game-list');c.className=viewMode==='grid'?'grid-view':'';
   if(!list.length){c.innerHTML='<div class="empty"><svg viewBox="0 0 24 24" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><p>Sin resultados</p></div>';return;}
   if(viewMode==='list'){
     c.innerHTML=list.map(g=>{
       const sub=[g.edicion,g.region,g.genero].filter(Boolean).join(' · ');
-      const thumb=g.caratula?'<img class="card-thumb" src="'+g.caratula+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'<div class="card-thumb-placeholder">&#127918;</div>';
-      const wlBadge=g.finalizado==='WL'?'<div class="wl-badge">&#11088; QUIERO COMPRARLO</div>':'';
+      const thumb=g.caratula?'<img class="card-thumb" src="'+g.caratula+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'<div class="card-thumb-placeholder"></div>';
+      const wlBadge=g.finalizado==='WL'?'<div class="wl-badge">QUIERO COMPRARLO</div>':'';
       const precio=g.precio_pagado?'<div style="font-size:11px;color:var(--muted);margin-top:2px">'+parseFloat(g.precio_pagado).toFixed(2)+'€ pagados</div>':'';
       return'<div class="game-card '+stateClass(g.finalizado)+'" data-uid="'+g.uid+'">'+
         thumb+'<span class="platform-badge '+pfClass(g.plataforma)+'">'+g.plataforma+'</span>'+
@@ -945,7 +954,7 @@ function render(){
     }).join('');
   }else{
     c.innerHTML=list.map(g=>{
-      const cover=g.caratula?'<img class="grid-cover" src="'+g.caratula+'" alt="" loading="lazy" onerror="this.parentElement.innerHTML=\'<div class=grid-cover-placeholder>&#127918;</div>\'">':'<div class="grid-cover-placeholder">&#127918;</div>';
+      const cover=g.caratula?'<img class="grid-cover" src="'+g.caratula+'" alt="" loading="lazy" onerror="this.outerHTML=\'<div class=grid-cover-placeholder>Sin caratula</div>\'">':'<div class="grid-cover-placeholder">Sin caratula</div>';
       return'<div class="game-card '+stateClass(g.finalizado)+'" data-uid="'+g.uid+'" style="position:relative">'+
         cover+(g.finalizado!=='WL'?scoreEl(g.puntuacion):'')+
         '<div class="grid-info"><span class="platform-badge '+pfClass(g.plataforma)+'">'+g.plataforma+'</span><div class="game-title">'+g.nombre+'</div></div></div>';
@@ -1142,8 +1151,8 @@ document.getElementById('btn-save').addEventListener('click',async()=>{
 });
 
 // ── VIEW TOGGLE ──────────────────────────────────────────────────────────────
-document.getElementById('btn-view-list').addEventListener('click',()=>{viewMode='list';document.getElementById('btn-view-list').classList.add('active-view');document.getElementById('btn-view-grid').classList.remove('active-view');render();animateView();});
-document.getElementById('btn-view-grid').addEventListener('click',()=>{viewMode='grid';document.getElementById('btn-view-grid').classList.add('active-view');document.getElementById('btn-view-list').classList.remove('active-view');render();animateView();});
+document.getElementById('btn-view-list').addEventListener('click',()=>{viewMode='list';document.getElementById('btn-view-list').classList.add('active-view');document.getElementById('btn-view-grid').classList.remove('active-view');render();});
+document.getElementById('btn-view-grid').addEventListener('click',()=>{viewMode='grid';document.getElementById('btn-view-grid').classList.add('active-view');document.getElementById('btn-view-list').classList.remove('active-view');render();});
 
 // ── CSV IMPORT ────────────────────────────────────────────────────────────────
 document.getElementById('btn-import').addEventListener('click',()=>{pendingImport=[];document.getElementById('import-preview').classList.remove('visible');document.getElementById('btn-do-import').disabled=true;document.getElementById('import-bg').classList.add('open');});
