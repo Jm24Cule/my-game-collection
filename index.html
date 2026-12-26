@@ -318,6 +318,7 @@ header{position:sticky;top:0;z-index:100;background:rgba(10,10,15,.96);backdrop-
 .wl-row .wl-plat{width:108px;flex-shrink:0;font-size:13px;padding:9px 6px}
 .wl-del{width:36px;height:38px;flex-shrink:0;background:rgba(230,57,70,.12);border:1px solid rgba(230,57,70,.3);color:var(--accent);border-radius:8px;font-size:20px;cursor:pointer;line-height:1}
 .wl-empty{color:var(--muted);font-size:14px;text-align:center;padding:18px 0}
+.offline-banner{background:rgba(230,57,70,.16);border-bottom:1px solid var(--accent);color:var(--text);font-size:13px;line-height:1.4;padding:8px 14px}
 </style>
 </head>
 <body>
@@ -355,6 +356,7 @@ header{position:sticky;top:0;z-index:100;background:rgba(10,10,15,.96);backdrop-
 </div>
 
 <header>
+  <div class="offline-banner" id="offline-banner" style="display:none">Sin conexion con la base de datos: ves la ultima copia local y no se puede guardar nada. Si el proyecto de Supabase esta pausado, reanudalo desde su panel y recarga la app.</div>
   <div class="header-inner">
     <div class="logo">GAME<span>VAULT</span></div>
     <div class="search-wrap">
@@ -734,19 +736,22 @@ async function sbFetch(path,opts={}){
   if(!res.ok)throw new Error(await res.text());
   const t=await res.text();return t?JSON.parse(t):null;
 }
-function setSyncStatus(s,l){if(s==='error'&&l==='Sin conexion')toast('Sin conexion: se muestran datos locales');}
+function setSyncStatus(){}
 
+let cloudOK=true;
 async function loadFromCloud(){
-  setSyncStatus('syncing','Cargando...');
   try{
     const data=await sbFetch('games?select=*&order=uid.asc&limit=3000');
-    if(data&&data.length>0){games=data;setSyncStatus('ok',games.filter(g=>g.finalizado!=='WL').length+' juegos');}
-    else{setSyncStatus('syncing','Primera carga...');await seedDatabase();}
+    cloudOK=true;
+    if(data&&data.length>0){games=data;cacheLocal();}
+    else{await seedDatabase();}
+    document.getElementById('offline-banner').style.display='none';
     buildPlatformFilters();buildGenreTags();render();
   }catch(e){
-    setSyncStatus('error','Sin conexion');
-    try{const l=localStorage.getItem('gv_fallback');games=l?JSON.parse(l):JSON.parse(JSON.stringify(SEED));}
-    catch(_){games=JSON.parse(JSON.stringify(SEED));}
+    cloudOK=false;
+    document.getElementById('offline-banner').style.display='block';
+    try{const l=localStorage.getItem('gv_fallback');games=l?JSON.parse(l):[];}
+    catch(_){games=[];}
     buildPlatformFilters();buildGenreTags();render();
   }
 }
@@ -755,8 +760,12 @@ async function seedDatabase(){
   for(const c of chunks)await sbFetch('games',{method:'POST',prefer:'return=minimal',body:JSON.stringify(c)});
   games=JSON.parse(JSON.stringify(SEED));setSyncStatus('ok',games.length+' juegos');
 }
+const OFFLINE_SHORT='Sin conexion: no se puede guardar';
+function cacheLocal(){
+  try{localStorage.setItem('gv_fallback',JSON.stringify(games.map(g=>(g.caratula&&g.caratula.startsWith('data:'))?{...g,caratula:''}:g)));}catch(e){}
+}
 async function saveGame(g){
-  setSyncStatus('syncing','Guardando...');
+  if(!cloudOK){toast(OFFLINE_SHORT);return false;}
   try{
     const p={uid:g.uid,nombre:g.nombre,plataforma:g.plataforma,genero:g.genero||'',
       edicion:g.edicion||'',region:g.region||'',puntuacion:g.puntuacion||'',
@@ -765,29 +774,26 @@ async function saveGame(g){
       precio_pagado:g.precio_pagado||'',valor_estimado:g.valor_estimado||'',
       subgeneros:g.subgeneros||'',updated_at:new Date().toISOString()};
     await sbFetch('games?uid=eq.'+g.uid,{method:'PATCH',prefer:'return=minimal',body:JSON.stringify(p)});
-    setSyncStatus('ok','Guardado');localStorage.setItem('gv_fallback',JSON.stringify(games));
-  }catch(e){setSyncStatus('error','Error al guardar');toast('Error al guardar');}
+    return true;
+  }catch(e){toast('Error al guardar en la nube');return false;}
 }
 async function insertGame(g){
-  setSyncStatus('syncing','Guardando...');
-  try{const r=await sbFetch('games',{method:'POST',body:JSON.stringify([g])});setSyncStatus('ok','Guardado');localStorage.setItem('gv_fallback',JSON.stringify(games));return r?r[0]:g;}
-  catch(e){setSyncStatus('error','Error');toast('Error al guardar');return g;}
+  if(!cloudOK){toast(OFFLINE_SHORT);return null;}
+  try{const r=await sbFetch('games',{method:'POST',body:JSON.stringify([g])});return r&&r[0]?r[0]:g;}
+  catch(e){toast('Error al guardar en la nube');return null;}
 }
 async function deleteGame(uid){
-  setSyncStatus('syncing','Eliminando...');
-  try{await sbFetch('games?uid=eq.'+uid,{method:'DELETE',prefer:'return=minimal'});setSyncStatus('ok','');localStorage.setItem('gv_fallback',JSON.stringify(games));}
-  catch(e){setSyncStatus('error','Error al eliminar');}
+  if(!cloudOK){toast(OFFLINE_SHORT);return false;}
+  try{await sbFetch('games?uid=eq.'+uid,{method:'DELETE',prefer:'return=minimal'});return true;}
+  catch(e){toast('Error al eliminar en la nube');return false;}
 }
 async function upsertBatch(toInsert,toUpdate){
-  setSyncStatus('syncing','Importando...');
-  try{
-    if(toInsert.length){const chunks=[];for(let i=0;i<toInsert.length;i+=100)chunks.push(toInsert.slice(i,i+100));for(const c of chunks)await sbFetch('games',{method:'POST',prefer:'return=minimal',body:JSON.stringify(c)});}
-    for(const g of toUpdate){
-      const p={genero:g.genero||'',edicion:g.edicion||'',region:g.region||'',puntuacion:g.puntuacion||'',finalizado:g.finalizado||'',observaciones:g.observaciones||'',precio_pagado:g.precio_pagado||'',valor_estimado:g.valor_estimado||'',subgeneros:g.subgeneros||'',updated_at:new Date().toISOString()};
-      await sbFetch('games?uid=eq.'+g.uid,{method:'PATCH',prefer:'return=minimal',body:JSON.stringify(p)});
-    }
-    setSyncStatus('ok',games.filter(g=>g.finalizado!=='WL').length+' juegos');localStorage.setItem('gv_fallback',JSON.stringify(games));
-  }catch(e){setSyncStatus('error','Error');throw e;}
+  if(!cloudOK)throw new Error('offline');
+  if(toInsert.length){const chunks=[];for(let i=0;i<toInsert.length;i+=100)chunks.push(toInsert.slice(i,i+100));for(const c of chunks)await sbFetch('games',{method:'POST',prefer:'return=minimal',body:JSON.stringify(c)});}
+  for(const g of toUpdate){
+    const p={genero:g.genero||'',edicion:g.edicion||'',region:g.region||'',puntuacion:g.puntuacion||'',finalizado:g.finalizado||'',observaciones:g.observaciones||'',precio_pagado:g.precio_pagado||'',valor_estimado:g.valor_estimado||'',subgeneros:g.subgeneros||'',updated_at:new Date().toISOString()};
+    await sbFetch('games?uid=eq.'+g.uid,{method:'PATCH',prefer:'return=minimal',body:JSON.stringify(p)});
+  }
 }
 
 // ── IGDB ────────────────────────────────────────────────────────────────────
@@ -1034,7 +1040,7 @@ document.getElementById('btn-close-detail').addEventListener('click',()=>{docume
 document.getElementById('detail-bg').addEventListener('click',e=>{if(e.target===document.getElementById('detail-bg')){document.getElementById('detail-bg').classList.remove('open');currentUid=null;}});
 document.getElementById('btn-delete').addEventListener('click',async()=>{
   if(!currentUid)return;if(!confirm('Eliminar este juego?'))return;
-  await deleteGame(currentUid);games=games.filter(g=>g.uid!==currentUid);
+  if(!(await deleteGame(currentUid)))return;games=games.filter(g=>g.uid!==currentUid);cacheLocal();
   document.getElementById('detail-bg').classList.remove('open');currentUid=null;
   buildPlatformFilters();render();toast('Juego eliminado');
 });
@@ -1165,16 +1171,22 @@ document.getElementById('btn-save').addEventListener('click',async()=>{
     precio_pagado:document.getElementById('f-precio-pagado').value.trim(),
     valor_estimado:document.getElementById('f-valor-estimado').value.trim(),
     caratula:currentCoverB64||''};
+  let ok=false;
   if(editingUid){
     const idx=games.findIndex(g=>g.uid===editingUid);
-    if(idx>=0){games[idx]={...games[idx],...data};await saveGame(games[idx]);}
-    toast('Juego actualizado');
+    if(idx>=0){
+      const prev=games[idx];games[idx]={...prev,...data};
+      ok=await saveGame(games[idx]);
+      if(ok)toast('Juego actualizado');else games[idx]=prev;
+    }
   }else{
-    const newGame={uid:nextUid(),...data};const ins=await insertGame(newGame);games.push(ins||newGame);toast('Juego anadido');
+    const newGame={uid:nextUid(),...data};const ins=await insertGame(newGame);
+    if(ins){games.push(ins);ok=true;toast('Juego anadido');}
   }
-  buildPlatformFilters();buildGenreTags();render();
-  document.getElementById('form-bg').classList.remove('open');
-  btn.disabled=false;btn.textContent='Guardar';editingUid=null;currentCoverB64=null;
+  btn.disabled=false;btn.textContent='Guardar';
+  if(!ok)return;
+  cacheLocal();buildPlatformFilters();buildGenreTags();render();
+  document.getElementById('form-bg').classList.remove('open');editingUid=null;currentCoverB64=null;
 });
 
 // ── VIEW TOGGLE ──────────────────────────────────────────────────────────────
@@ -1189,18 +1201,21 @@ document.getElementById('btn-view-toggle').addEventListener('click',()=>{viewMod
 function platOptions(sel){return '<option value="">Plataforma</option>'+ALL_PLATFORMS.filter(p=>p!=='TODOS').map(p=>'<option'+(p===sel?' selected':'')+'>'+p+'</option>').join('');}
 function wlCheckEmpty(){const l=document.getElementById('wl-list');if(!l.querySelector('.wl-row')&&!l.querySelector('.wl-empty'))l.innerHTML='<div class="wl-empty">Lista vacia. Pulsa + para anadir un juego.</div>';}
 function saveWlRow(row){
-  const name=row.querySelector('.wl-name').value.trim();
-  const plat=row.querySelector('.wl-plat').value;
+  const nameEl=row.querySelector('.wl-name'),platEl=row.querySelector('.wl-plat');
+  const name=nameEl.value.trim(),plat=platEl.value;
   row._p=(row._p||Promise.resolve()).then(async()=>{
     if(row._uid){
       const g=games.find(x=>x.uid===row._uid);if(!g)return;
-      if(!name){row.querySelector('.wl-name').value=g.nombre;return;}
-      g.nombre=name;g.plataforma=plat;await saveGame(g);
+      if(!name){nameEl.value=g.nombre;return;}
+      const old={nombre:g.nombre,plataforma:g.plataforma};
+      g.nombre=name;g.plataforma=plat;
+      if(!(await saveGame(g))){g.nombre=old.nombre;g.plataforma=old.plataforma;nameEl.value=old.nombre;platEl.value=old.plataforma;}
     }else if(name){
       const ng={uid:nextUid(),nombre:name,plataforma:plat,genero:'',edicion:'',region:'',puntuacion:'',finalizado:'WL',observaciones:'',caratula:'',video:'',precio_pagado:'',valor_estimado:'',subgeneros:''};
-      row._uid=ng.uid;games.push(ng);await insertGame(ng);
+      games.push(ng);row._uid=ng.uid;
+      if(!(await insertGame(ng))){games=games.filter(x=>x.uid!==ng.uid);row._uid=null;}
     }
-    updateStats();
+    cacheLocal();updateStats();
   });
 }
 function addWlRow(g,prepend){
@@ -1214,11 +1229,13 @@ function addWlRow(g,prepend){
   row.querySelector('.wl-del').addEventListener('click',()=>{
     const name=row.querySelector('.wl-name').value.trim();
     if(row._uid||name){if(!confirm('Quitar "'+(name||'este juego')+'" de la lista?'))return;}
-    (row._p||Promise.resolve()).then(async()=>{
-      if(row._uid){await deleteGame(row._uid);games=games.filter(x=>x.uid!==row._uid);}
-      updateStats();
+    row._p=(row._p||Promise.resolve()).then(async()=>{
+      if(row._uid){
+        if(!(await deleteGame(row._uid)))return;
+        games=games.filter(x=>x.uid!==row._uid);cacheLocal();
+      }
+      row.remove();wlCheckEmpty();updateStats();
     });
-    row.remove();wlCheckEmpty();
   });
   if(prepend)list.insertBefore(row,list.firstChild);else list.appendChild(row);
   return row;
@@ -1269,14 +1286,14 @@ function processCSV(file){
 document.getElementById('btn-do-import').addEventListener('click',async()=>{
   if(!pendingImport.length)return;
   const btn=document.getElementById('btn-do-import');btn.disabled=true;btn.textContent='Procesando...';
-  const toInsert=[],toUpdate=[];let uid=nextUid();
+  const backup=games.slice();const toInsert=[],toUpdate=[];let uid=nextUid();
   for(const p of pendingImport){
     const ex=games.find(g=>g.nombre.toLowerCase()===p.nombre.toLowerCase()&&g.plataforma===p.plataforma);
-    if(ex){const upd={...ex,...p,uid:ex.uid,caratula:ex.caratula,video:ex.video};const idx=games.findIndex(g=>g.uid===ex.uid);if(idx>=0)games[idx]=upd;toUpdate.push(upd);}
+    if(ex){const upd={...ex};for(const k of ['genero','edicion','region','puntuacion','finalizado','observaciones']){if(p[k]!==''&&p[k]!==undefined)upd[k]=p[k];}const idx=games.findIndex(g=>g.uid===ex.uid);if(idx>=0)games[idx]=upd;toUpdate.push(upd);}
     else{const ng={...p,uid:uid++};games.push(ng);toInsert.push(ng);}
   }
-  try{await upsertBatch(toInsert,toUpdate);buildPlatformFilters();buildGenreTags();render();document.getElementById('import-bg').classList.remove('open');pendingImport=[];toast(toInsert.length+' nuevos, '+toUpdate.length+' actualizados');}
-  catch(e){toast('Error en la importacion');}
+  try{await upsertBatch(toInsert,toUpdate);cacheLocal();buildPlatformFilters();buildGenreTags();render();document.getElementById('import-bg').classList.remove('open');pendingImport=[];toast(toInsert.length+' nuevos, '+toUpdate.length+' actualizados');}
+  catch(e){games=backup;buildPlatformFilters();render();toast('Error en la importacion');}
   btn.disabled=false;btn.textContent='Importar';
 });
 
