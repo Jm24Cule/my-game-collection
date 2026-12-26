@@ -1,0 +1,19 @@
+name: Supabase keepalive
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Query Supabase (keeps the free project active)
+        run: |
+          for i in 1 2 3; do
+            curl -fsS "https://alvpgacdelhemwrhqodn.supabase.co/rest/v1/games?select=uid&limit=5" \
+              -H "apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFsdnBnYWNkZWxoZW13cmhxb2RuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3NzczNjQsImV4cCI6MjA5MTM1MzM2NH0.AdVXg65sN-kTpUrWDah7K5EmwMMTHx8qQY6ojn8Vxpc" \
+              -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFsdnBnYWNkZWxoZW13cmhxb2RuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3NzczNjQsImV4cCI6MjA5MTM1MzM2NH0.AdVXg65sN-kTpUrWDah7K5EmwMMTHx8qQY6ojn8Vxpc" > /dev/null
+            sleep 5
+          done
