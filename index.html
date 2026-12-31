@@ -760,6 +760,12 @@ async function seedDatabase(){
   for(const c of chunks)await sbFetch('games',{method:'POST',prefer:'return=minimal',body:JSON.stringify(c)});
   games=JSON.parse(JSON.stringify(SEED));setSyncStatus('ok',games.length+' juegos');
 }
+function cloudError(e,what){
+  let msg=(e&&e.message)||String(e);
+  try{const o=JSON.parse(msg);msg=[o.code,o.message,o.details,o.hint].filter(Boolean).join(' | ');}catch(_){}
+  console.error('Supabase error al '+what+':',e);
+  alert('No se pudo '+what+' en la nube.\n\n'+msg.slice(0,400));
+}
 const OFFLINE_SHORT='Sin conexion: no se puede guardar';
 function cacheLocal(){
   try{localStorage.setItem('gv_fallback',JSON.stringify(games.map(g=>(g.caratula&&g.caratula.startsWith('data:'))?{...g,caratula:''}:g)));}catch(e){}
@@ -767,7 +773,7 @@ function cacheLocal(){
 async function saveGame(g){
   if(!cloudOK){toast(OFFLINE_SHORT);return false;}
   try{
-    const p={uid:g.uid,nombre:g.nombre,plataforma:g.plataforma,genero:g.genero||'',
+    const p={nombre:g.nombre,plataforma:g.plataforma,genero:g.genero||'',
       edicion:g.edicion||'',region:g.region||'',puntuacion:g.puntuacion||'',
       finalizado:g.finalizado||'',observaciones:g.observaciones||'',
       caratula:g.caratula||'',video:g.video||'',
@@ -775,17 +781,17 @@ async function saveGame(g){
       subgeneros:g.subgeneros||'',updated_at:new Date().toISOString()};
     await sbFetch('games?uid=eq.'+g.uid,{method:'PATCH',prefer:'return=minimal',body:JSON.stringify(p)});
     return true;
-  }catch(e){toast('Error al guardar en la nube');return false;}
+  }catch(e){cloudError(e,'guardar');return false;}
 }
 async function insertGame(g){
   if(!cloudOK){toast(OFFLINE_SHORT);return null;}
   try{const r=await sbFetch('games',{method:'POST',body:JSON.stringify([g])});return r&&r[0]?r[0]:g;}
-  catch(e){toast('Error al guardar en la nube');return null;}
+  catch(e){cloudError(e,'guardar');return null;}
 }
 async function deleteGame(uid){
   if(!cloudOK){toast(OFFLINE_SHORT);return false;}
   try{await sbFetch('games?uid=eq.'+uid,{method:'DELETE',prefer:'return=minimal'});return true;}
-  catch(e){toast('Error al eliminar en la nube');return false;}
+  catch(e){cloudError(e,'eliminar');return false;}
 }
 async function upsertBatch(toInsert,toUpdate){
   if(!cloudOK)throw new Error('offline');
